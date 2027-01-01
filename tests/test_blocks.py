@@ -148,6 +148,12 @@ def test_footnote_that_ends_in_a_list(plain):
     assert plain("a[^x]\n\n[^x]:\n    - b", width=20) == "a[1]\n\n" + "─" * 20 + "\n[1] • b"
 
 
+@pytest.mark.parametrize("quote", ["", "> "])
+def test_footnote_inside_a_footnote_is_text(plain, quote):
+    output = plain(f"a[^x]\n\n[^x]: {quote}[^y]: inner\n\n[^z]: unused", width=20)
+    assert "[^y]: inner" in output and "unused" not in output
+
+
 def test_rule(plain):
     assert plain("a\n\n***\n\nb", width=20) == "a\n\n" + "─" * 20 + "\n\nb"
 

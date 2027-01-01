@@ -38,6 +38,8 @@ and `q` to leave.
 - **GitHub's Markdown:** tables, task lists, strikethrough, autolinks, footnotes, alerts such as `> [!NOTE]`, emoji
   such as `:rocket:`, front matter, and the HTML that GitHub allows, such as `<kbd>`, `<sub>` and `<details>`.
 - **Common extras:** `==highlights==` and definition lists.
+- **Mermaid diagrams:** flowcharts, sequence diagrams, pie charts and more, drawn with text characters by
+  [termaid](https://pypi.org/project/termaid/), so they scroll in the pager and survive a pipe.
 - **Maths:** `$...$`, `$$...$$` and `math` blocks as Unicode, so `\frac{a+b}{2}` becomes `(a+b)/2`. A command mdv does
   not know stays as TeX.
 
@@ -46,7 +48,8 @@ Links are clickable in terminals that support it. When the output is piped, thei
 ## Limits
 
 - Comments, scripts, style sheets and footnotes that nothing refers to are left out, as they are on GitHub.
-- Mermaid diagrams are shown as source, and images as a labelled link.
+- Images are shown as a labelled link.
+- A Mermaid diagram that is too large, too wide for the terminal or of an unsupported type is shown as source.
 - The layout is fixed when the pager opens, so it does not follow a resized window.
 - A table too wide for the terminal is shown as a list of its rows.
 

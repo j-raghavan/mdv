@@ -21,6 +21,7 @@ dependencies = [
     "mdit-py-plugins>=0.8",
     "pylatexenc>=2.10,<3",
     "rich>=13.9",
+    "termaid>=0.16,<0.17",
 ]
 
 [project.scripts]

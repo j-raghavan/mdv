@@ -14,7 +14,7 @@ from rich.syntax import Syntax
 from rich.table import Table
 from rich.text import Text
 
-from mdv import maths
+from mdv import diagrams, maths
 from mdv.inline import MATHS, NOTE, Context, html_text, inline_text
 
 _DIM = Style(dim=True)
@@ -29,6 +29,7 @@ _HEADINGS = {
 }
 _ALERTS = {"NOTE": "blue", "TIP": "green", "IMPORTANT": "magenta", "WARNING": "yellow", "CAUTION": "red"}
 _BULLETS = "•◦▪"
+_INDENT = "    "
 # Narrower than this, a list or quote gives up its indent rather than squeeze its text further.
 _MIN_WIDTH = 10
 # A table whose columns would need to go below this many characters, or below their longest word, becomes a list.
@@ -88,6 +89,21 @@ class _Table:
             for row in self.rows
         ]
         return Group(*_spaced(records or [Text(", ").join(self.header)]))
+
+
+@dataclass
+class _Diagram:
+    """A Mermaid diagram, or its source when it cannot be drawn in the space there is."""
+
+    source: str
+
+    def __rich_console__(self, console: Console, options: ConsoleOptions) -> RenderResult:
+        drawing = diagrams.draw(self.source, options.max_width)
+        if drawing:
+            yield drawing
+        else:
+            yield Text(f"{_INDENT}mermaid diagram, shown as source", _DIM)
+            yield _code(self.source, "")
 
 
 class BlockRenderer:
@@ -169,10 +185,9 @@ class BlockRenderer:
         language = node.info.split()[0].lower() if node.info.strip() else ""
         if language == "math":
             return self._math_block(node)
-        code = _code(node.content, language)
         if language == "mermaid":
-            return Group(Text("    mermaid diagram, shown as source", _DIM), code)
-        return code
+            return _Diagram(node.content)
+        return _code(node.content, language)
 
     def _code_block(self, node: SyntaxTreeNode) -> RenderableType:
         return _code(node.content, "")
@@ -181,7 +196,7 @@ class BlockRenderer:
         return _code(node.content, "yaml")
 
     def _math_block(self, node: SyntaxTreeNode) -> RenderableType:
-        return _Prefixed(Text(maths.to_unicode(node.content), MATHS), "    ", "    ")
+        return _Prefixed(Text(maths.to_unicode(node.content), MATHS), _INDENT, _INDENT)
 
     def _html_block(self, node: SyntaxTreeNode) -> Text | None:
         return html_text(node.content, self._context) or None
@@ -193,7 +208,7 @@ class BlockRenderer:
         return self._inline(node, _BOLD)
 
     def _dd(self, node: SyntaxTreeNode) -> _Prefixed:
-        return _Prefixed(self.render(node.children), "    ", "    ")
+        return _Prefixed(self.render(node.children), _INDENT, _INDENT)
 
     def _footnote_block(self, node: SyntaxTreeNode) -> Group:
         return Group(Rule(style=_DIM), *(self._block(note) for note in node.children))
@@ -214,7 +229,7 @@ def _code(source: str, language: str) -> _Prefixed:
     text = syntax.highlight(source.rstrip("\n").expandtabs(4))
     text.rstrip()
     text.no_wrap, text.overflow = False, "fold"  # the highlighter would cut long lines off
-    return _Prefixed(text, "    ", "    ")
+    return _Prefixed(text, _INDENT, _INDENT)
 
 
 def _spaced(blocks: Sequence[RenderableType]) -> Iterator[RenderableType]:

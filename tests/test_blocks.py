@@ -121,10 +121,6 @@ def test_long_code_line_wraps_without_losing_text(plain):
     assert plain("```\n" + "x" * 50 + "\n```", width=30).replace(" ", "").replace("\n", "") == "x" * 50
 
 
-def test_mermaid_is_labelled(plain):
-    assert plain("```mermaid\ngraph TD\n```") == "    mermaid diagram, shown as source\n    graph TD"
-
-
 @pytest.mark.parametrize("source", ["$$\nx^2\n$$", "```math\nx^2\n```"])
 def test_maths_blocks(plain, source):
     assert plain(source) == "    x²"

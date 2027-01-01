@@ -6,11 +6,162 @@
 [![Python 3.12 to 3.14](https://img.shields.io/badge/python-3.12%20to%203.14-blue?logo=python&logoColor=white)](pyproject.toml)
 [![Licence: Apache 2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
 
-Read Markdown in the terminal. mdv lays a file out with colours, tables and highlighted code, and opens a pager only
-when the result does not fit on the screen.
+Read Markdown in the terminal. mdv lays a file out with colours, tables, maths and **Mermaid diagrams**, and opens a
+pager only when the result does not fit on the screen.
 
-I wrote it because my usual viewer lost letters from headings in the foot terminal. mdv's rule is that no text goes
-missing: what it cannot draw, it shows as it was written.
+![A document in mdv, with an alert, a task list, a table, Python code and a flowchart](docs/demo.png)
+
+That is [docs/demo.md](docs/demo.md) in the foot terminal. mdv uses your terminal's own colours, so it follows your theme.
+
+## Why another viewer?
+
+My usual viewer lost letters from headings, so I wrote mdv with one rule: **no text goes missing**. What it cannot draw,
+it shows as it was written.
+
+I ran the same file through [glow](https://github.com/charmbracelet/glow) 3.1.1, [bat](https://github.com/sharkdp/bat)
+0.27.0 and mdv, each with its default settings:
+
+| In the file | mdv | glow | bat |
+| --- | --- | --- | --- |
+| Mermaid diagram | Drawn | Source | Source |
+| Maths, `$\frac{a+b}{2}$` | `(a+b)/2` | Source | Source |
+| `cp <source>` or `Vec<String>` in a sentence | Kept | `<source>` and `<String>` are lost | Kept |
+| `H<sub>2</sub>O` | H₂O | H2O | Source |
+| `> [!WARNING]` alert | Coloured, with a title | A quote that says `[!WARNING]` | Source |
+| `==highlight==`, `:rocket:`, footnotes | Shown | Source | Source |
+| Table too wide for the screen | A list of its rows | Lines break in the middle of words | Source |
+| File longer than the screen | Opens a pager | Scrolls past; `-p` opens a pager | Opens a pager |
+
+They are good at other things. Use glow to browse a folder of Markdown files or to see images in the terminal. Use bat to
+read code in almost any language, or to see Markdown exactly as it was typed.
+
+## Examples
+
+### Mermaid diagrams
+
+````markdown
+```mermaid
+graph TD
+  A[Edit file] --> B{Fits the screen?}
+  B -->|yes| C[Print it]
+  B -->|no| D[Open the pager]
+```
+````
+
+```text
+    ┌─────────────┐
+    │  Edit file  │
+    └──────┬──────┘
+           │
+           │
+           ▼
+┌──────────◇─────────┐
+│  Fits the screen?  │
+└──────────◇─────────┘
+           │
+           │
+           ├───────────no───────────╮
+          yes                       │
+           ▼                        ▼
+    ┌────────────┐        ┌──────────────────┐
+    │  Print it  │        │  Open the pager  │
+    └────────────┘        └──────────────────┘
+```
+
+````markdown
+```mermaid
+sequenceDiagram
+  You->>mdv: README.md
+  mdv->>less: Too long to print
+  less-->>You: First page
+```
+````
+
+```text
+ ┌───────┐       ┌───────┐             ┌────────┐
+ │  You  │       │  mdv  │             │  less  │
+ └───────┘       └───────┘             └────────┘
+     ┆ README.md     ┆                      ┆
+     ────────────────►                      ┆
+     ┆               ┆ Too long to print    ┆
+     ┆               ───────────────────────►
+     ┆ First page    ┆                      ┆
+     ◄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+     ┆               ┆                      ┆
+```
+
+State, class and ER diagrams, gantt and pie charts, mind maps, git graphs and timelines work too.
+
+### Maths
+
+```markdown
+The mean is $\frac{a+b}{2}$, and $x \in \mathbb{R}$.
+
+$$
+\sum_{i=1}^{n} i = \frac{n(n+1)}{2}
+$$
+```
+
+```text
+The mean is (a+b)/2, and x ∈ ℝ.
+
+    ∑ᵢ₌₁ⁿ i = (n(n+1))/2
+```
+
+### Alerts, tasks and footnotes
+
+```markdown
+> [!WARNING]
+> This deletes the file[^1].
+
+- [x] Make a copy
+- [ ] Delete it
+
+[^1]: For good.
+```
+
+```text
+▌ Warning
+▌ This deletes the file[1].
+
+☑ Make a copy
+☐ Delete it
+
+────────────────────────────────────────────────────────────────────────
+[1] For good.
+```
+
+### Tables that do not fit
+
+The same table in a wide and in a narrow terminal:
+
+```markdown
+| Register | Purpose | Saved by | Size |
+|---|---|---|---|
+| `x0` | First argument | Caller | 64 bits |
+| `x19` | General use | Callee | 64 bits |
+```
+
+```text
+╭──────────┬────────────────┬──────────┬─────────╮
+│ Register │ Purpose        │ Saved by │ Size    │
+├──────────┼────────────────┼──────────┼─────────┤
+│ x0       │ First argument │ Caller   │ 64 bits │
+│ x19      │ General use    │ Callee   │ 64 bits │
+╰──────────┴────────────────┴──────────┴─────────╯
+```
+
+```text
+Register: x0
+Purpose: First argument
+Saved by: Caller
+Size: 64 bits
+
+Register: x19
+Purpose: General use
+Saved by: Callee
+Size: 64 bits
+```
 
 ## Install
 

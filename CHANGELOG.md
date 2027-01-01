@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2027-01-01
+
 ### Added
 
 - The `mdv` command: GitHub's Markdown, highlights, definition lists and maths in the terminal, with a pager that opens

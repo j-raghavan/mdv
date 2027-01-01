@@ -22,7 +22,13 @@ def test_headings_keep_every_letter(coloured, heading):
 
 def test_heading_styles(coloured):
     assert coloured("## A", width=20) == "\x1b[1;36mA\x1b[0m\n\x1b[1;36m" + "─" * 20 + "\x1b[0m"
-    assert coloured("### A") == "\x1b[1;2;34m### \x1b[0m\x1b[1;34mA\x1b[0m"
+
+
+@pytest.mark.parametrize(("level", "codes"), [(3, "1;4;34"), (4, "1;32"), (5, "1;33"), (6, "1;2")])
+def test_small_headings_show_their_level_by_style_and_not_by_marker(coloured, plain, level, codes):
+    source = f"{'#' * level} A"
+    assert coloured(source) == f"\x1b[{codes}mA\x1b[0m"
+    assert plain(source) == source
 
 
 @pytest.mark.parametrize(

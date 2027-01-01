@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.1.1] - 2027-01-01
+
+### Changed
+
+- Small headings no longer start with `###` in the terminal. Their style shows the level. Plain text keeps the marker.
+
 ## [0.1.0] - 2027-01-01
 
 ### Added

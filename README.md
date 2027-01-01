@@ -28,10 +28,22 @@ curl -s "$URL" | mdv     # reads a pipe
 | --- | --- |
 | `-w`, `--width N` | Use N columns, or as many as the terminal has if that is fewer. The default is 100. |
 | `-P`, `--no-pager` | Never open a pager. |
+| `--update` | Install the latest release. |
 | `--color WHEN` | `auto`, `always` or `never`. `NO_COLOR` is respected too. |
 
 The pager is `$MDV_PAGER`, then `$PAGER`, then `less`. In `less`, use space and `b` to move by a page, `/` to search
 and `q` to leave.
+
+## Updates
+
+When a new release is out, mdv says so in one line after the document. To install it:
+
+```sh
+mdv --update
+```
+
+Nothing is installed unless you run that. To know about releases, mdv asks GitHub for the latest version number in the
+background, at most once a day and only when it prints to a terminal. Set `MDV_NO_UPDATE_CHECK=1` to turn that off.
 
 ## What it shows
 
@@ -63,6 +75,9 @@ uv run pytest -q         # fails below 97% coverage
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/). CI checks that, and runs the tests on
 Python 3.12 to 3.14.
+
+To release, set `version` in `pyproject.toml`, run `uv lock`, and push a matching tag such as `v0.2.0` from `main`. The
+release workflow checks the tag, runs the tests and publishes the release.
 
 ## Licence
 

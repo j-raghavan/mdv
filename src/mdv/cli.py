@@ -1,6 +1,7 @@
 """The mdv command."""
 
 import argparse
+import math
 import os
 import shutil
 import sys
@@ -8,7 +9,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import NoReturn
 
-from mdv import __version__, pager
+from mdv import __version__, pager, updates
 from mdv.document import render
 from mdv.safety import clean
 
@@ -22,6 +23,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run the command and return its exit code."""
     parser = _parser()
     options = parser.parse_args(argv)
+    if options.update:
+        try:
+            return updates.update()
+        except KeyboardInterrupt:
+            return _INTERRUPTED
     if sys.stdin is None and options.file in {None, "-"} or options.file is None and sys.stdin.isatty():
         parser.error("give a file to read, or pipe Markdown in")
     if sys.stdout is None:
@@ -68,6 +74,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--color", choices=["auto", "always", "never"], default="auto", help="when to use colour (default: auto)"
     )
+    parser.add_argument("--update", action="store_true", help="install the latest release, then exit")
     parser.add_argument("--version", action="version", version=f"mdv {__version__}")
     return parser
 
@@ -100,8 +107,14 @@ def _show(source: str, base: Path, options: argparse.Namespace) -> None:
         colour = "auto"
     text = render(source, width=width, base=base, colour=colour)
     sys.stdout.reconfigure(encoding="utf-8")
+    news = updates.notice() if terminal and sys.stderr and sys.stderr.isatty() else None
+    below = 1 + math.ceil(len(news) / columns) if news else 0  # a blank line and the notice, which may wrap
     if terminal and not options.no_pager:
-        pager.show(text, height=rows)
+        pager.show(text, height=rows - below)
     else:
         sys.stdout.write(text)
         sys.stdout.flush()
+    if news:
+        print(f"\n{news}", file=sys.stderr)
+    if terminal:
+        updates.check_in_background()

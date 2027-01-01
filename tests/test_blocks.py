@@ -93,6 +93,24 @@ def test_table_wraps_without_losing_text(plain):
     assert max(map(len, output.split("\n"))) <= 40
 
 
+@pytest.mark.parametrize("width", range(39, 53))
+def test_table_never_splits_a_word_that_could_fit(plain, width):
+    output = plain("| Register | Purpose |Saved by|Size|\n|--|--|--|--|\n| x0 | First argument | Caller | 64 bits |", width=width)
+    assert output.startswith("╭") and max(map(len, output.split("\n"))) <= width
+    for word in ("Register", "Purpose", "argument", "Caller", "Saved", "bits"):
+        assert word in output
+
+
+def test_table_keeps_a_long_word_whole_before_it_widens_other_columns(plain):
+    output = plain("| a | b |\n|---|---|\n| internationalisation | " + "word " * 30 + "|", width=40)
+    assert output.startswith("╭") and "internationalisation" in output
+
+
+def test_table_shares_its_room_out(plain):
+    wide = plain("| a | b |\n|---|---|\n| x | " + "word " * 30 + "|", width=40)
+    assert wide.split("\n")[0] == "╭───┬" + "─" * 34 + "╮"
+
+
 def test_table_with_a_long_address_is_still_a_table(plain):
     output = plain(f"| a | b | c |\n|---|---|---|\n| x | {'u' * 60} | y |", width=40)
     assert output.startswith("╭") and output.count("u") == 60

@@ -58,14 +58,26 @@ def test_formula_becomes_unicode(tex, expected):
     assert to_unicode(tex) == expected
 
 
-@pytest.mark.parametrize(
-    "command", ["\\mystery{x}", "\\mystery {\\frac{a}{b}}{c}", "\\mystery[a]{b+{c}}", "\\mystery"]
-)
+@pytest.mark.parametrize("command", ["\\mystery{x}", "\\mystery {\\frac{a}{b}}{c}", "\\mystery[a]{b+{c}}", "\\mystery"])
 def test_unknown_command_is_kept_with_its_arguments(command):
     assert to_unicode(f"{command} + x^2") == f"{command} + x²"
 
 
-@pytest.mark.parametrize("tex", ["\\frac{a}", "x}", "{x", "x^", "\\begin{matrix}1", "\\end{x}", "\\sqrt[3", "\\begin{tikzcd}a\\end{tikzcd}", "\\begin{matrix}a\\end{array}", "\\mystery{a"])
+@pytest.mark.parametrize(
+    "tex",
+    [
+        "\\frac{a}",
+        "x}",
+        "{x",
+        "x^",
+        "\\begin{matrix}1",
+        "\\end{x}",
+        "\\sqrt[3",
+        "\\begin{tikzcd}a\\end{tikzcd}",
+        "\\begin{matrix}a\\end{array}",
+        "\\mystery{a",
+    ],
+)
 def test_malformed_formula_comes_back_unchanged(tex):
     assert to_unicode(tex) == tex
 

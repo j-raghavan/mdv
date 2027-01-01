@@ -228,6 +228,7 @@ background, at most once a day and only when it prints to a terminal. Set `MDV_N
 ```sh
 uv sync
 uv run ruff check .
+uv run ruff format .
 uv run pytest -q         # fails below 97% coverage
 ```
 

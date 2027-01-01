@@ -16,9 +16,7 @@ SUPERSCRIPTS = dict(
         strict=True,
     )
 )
-SUBSCRIPTS = dict(
-    zip("0123456789+-−=()aehijklmnoprstuvxβγρφχ", "₀₁₂₃₄₅₆₇₈₉₊₋₋₌₍₎ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓᵦᵧᵨᵩᵪ", strict=True)
-)
+SUBSCRIPTS = dict(zip("0123456789+-−=()aehijklmnoprstuvxβγρφχ", "₀₁₂₃₄₅₆₇₈₉₊₋₋₌₍₎ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓᵦᵧᵨᵩᵪ", strict=True))
 
 _TOKEN = re.compile(r"\\[A-Za-z]+\*?|\\.|\s+|.", re.DOTALL)
 _SCRIPT_CHARS = "".join({*SUPERSCRIPTS.values(), *SUBSCRIPTS.values()})
@@ -53,7 +51,15 @@ _ACCENTS = {
 # Common names that the symbol table of pylatexenc lacks.
 _NAMES = {"colon": ":", "iff": "⟺", "implies": "⟹", "Re": "ℜ", "Im": "ℑ", "mod": "mod", "bmod": "mod"}
 _NAMES |= {name: name for name in "det gcd lcm deg dim ker hom arg Pr".split()}
-_MATRICES = {"matrix": "[]", "smallmatrix": "[]", "pmatrix": "()", "bmatrix": "[]", "Bmatrix": "{}", "vmatrix": "||", "Vmatrix": "‖‖"}
+_MATRICES = {
+    "matrix": "[]",
+    "smallmatrix": "[]",
+    "pmatrix": "()",
+    "bmatrix": "[]",
+    "Bmatrix": "{}",
+    "vmatrix": "||",
+    "Vmatrix": "‖‖",
+}
 _LINES = {"equation", "align", "aligned", "alignat", "alignedat", "gather", "gathered", "split", "cases", "array"}
 _WITH_ARGUMENT = {"array", "alignat", "alignedat"}
 # Separators inside an environment. The parser removes control characters, so a formula cannot contain them.

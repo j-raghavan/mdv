@@ -33,7 +33,9 @@ def run(*arguments, **options):
 
 def run_in_terminal(*arguments, rows=24, columns=80, **environ):
     """Run mdv in a terminal of the given size and return everything it printed."""
-    settings = {key: value for key, value in os.environ.items() if key not in {"PAGER", "MDV_PAGER", "LESS", "NO_COLOR"}}
+    settings = {
+        key: value for key, value in os.environ.items() if key not in {"PAGER", "MDV_PAGER", "LESS", "NO_COLOR"}
+    }
     settings |= {"TERM": "xterm-256color", **environ}
     master, slave = pty.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, columns, 0, 0))

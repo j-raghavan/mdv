@@ -8,9 +8,52 @@ import pytest
 from mdv.document import render
 
 _ANSI = re.compile(r"\x1b\[[\d;]*m|\x1b\]8;[^\x1b]*\x1b\\")
-PIECES = ["# ", "- ", "> ", "1. ", "|", "a|b\n-|-\n", "```", "$", "$$", "==", "**", "_", "~", "<b>", "</b>", "<x", "&#157;", "<td>", "<a href=b>", "$x$", "<i>",
-          "\x1b[31m", "[^1]", "[^1]: ", "[a](b)", "![", "](", "\n", "\n\n", "    ", "word ", "\\", "{", "^", "---\n", "\x9b", "漢字", ":+1:",
-          "[!NOTE]\n", "- [ ] ", ": ", "<!--", "<a href='", "'>"]
+PIECES = [
+    "# ",
+    "- ",
+    "> ",
+    "1. ",
+    "|",
+    "a|b\n-|-\n",
+    "```",
+    "$",
+    "$$",
+    "==",
+    "**",
+    "_",
+    "~",
+    "<b>",
+    "</b>",
+    "<x",
+    "&#157;",
+    "<td>",
+    "<a href=b>",
+    "$x$",
+    "<i>",
+    "\x1b[31m",
+    "[^1]",
+    "[^1]: ",
+    "[a](b)",
+    "![",
+    "](",
+    "\n",
+    "\n\n",
+    "    ",
+    "word ",
+    "\\",
+    "{",
+    "^",
+    "---\n",
+    "\x9b",
+    "漢字",
+    ":+1:",
+    "[!NOTE]\n",
+    "- [ ] ",
+    ": ",
+    "<!--",
+    "<a href='",
+    "'>",
+]
 
 
 def test_empty_document():
@@ -23,8 +66,16 @@ def test_windows_line_endings(plain):
 
 @pytest.mark.parametrize(
     "source",
-    ["\x1b[31mred", "\x9b31mred", "`\x1b]0;title\x07`", "<p>&#157;0;title&#144;x</p>", "<a href='https://e.org/&#27;[31m'>x</a>",
-     "```\n\x1b[2J\n```", "$\x1b[2J$", "---\na: \x1b[2J\n---"],
+    [
+        "\x1b[31mred",
+        "\x9b31mred",
+        "`\x1b]0;title\x07`",
+        "<p>&#157;0;title&#144;x</p>",
+        "<a href='https://e.org/&#27;[31m'>x</a>",
+        "```\n\x1b[2J\n```",
+        "$\x1b[2J$",
+        "---\na: \x1b[2J\n---",
+    ],
 )
 def test_document_cannot_send_escape_sequences(plain, coloured, source):
     assert not re.search(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]", plain(source))

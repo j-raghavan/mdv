@@ -69,7 +69,9 @@ class _Table:
     aligns: list[str]
 
     def __rich_console__(self, console: Console, options: ConsoleOptions) -> RenderResult:
-        columns = [[Measurement.get(console, options, cell) for cell in column] for column in zip(self.header, *self.rows)]
+        columns = [
+            [Measurement.get(console, options, cell) for cell in column] for column in zip(self.header, *self.rows)
+        ]
         words = [max(cell.minimum for cell in column) for column in columns]
         narrowest = [min(word, _MIN_COLUMN) for word in words]
         widest = [max(cell.maximum for cell in column) for column in columns]
@@ -159,9 +161,7 @@ class BlockRenderer:
         return self._list(node, [number.rjust(width) for number in numbers])
 
     def _list(self, node: SyntaxTreeNode, markers: list[str]) -> Group:
-        tight = all(
-            child.hidden for item in node.children for child in item.children if child.type == "paragraph"
-        )
+        tight = all(child.hidden for item in node.children for child in item.children if child.type == "paragraph")
         self._list_depth += 1
         items = [self._item(item, marker, tight) for item, marker in zip(node.children, markers)]
         self._list_depth -= 1

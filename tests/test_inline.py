@@ -73,7 +73,9 @@ def test_terminal_links_are_clickable(coloured, source, address):
     assert f";{address}\x1b\\" in coloured(source)
 
 
-@pytest.mark.parametrize("source", ["[a](#top)", '<a href="javascript:alert(1)">a</a>', '<a href="file:///etc/passwd">a</a>'])
+@pytest.mark.parametrize(
+    "source", ["[a](#top)", '<a href="javascript:alert(1)">a</a>', '<a href="file:///etc/passwd">a</a>']
+)
 def test_unsafe_and_internal_links_are_not_clickable(coloured, source):
     assert "\x1b]8" not in coloured(source)
 

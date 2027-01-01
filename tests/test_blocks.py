@@ -15,9 +15,7 @@ def test_headings(plain):
     ]
 
 
-@pytest.mark.parametrize(
-    "heading", ["Registers", "What an instruction looks like", "From text to program"]
-)
+@pytest.mark.parametrize("heading", ["Registers", "What an instruction looks like", "From text to program"])
 def test_headings_keep_every_letter(coloured, heading):
     assert heading in coloured(f"### {heading}")
 
@@ -97,7 +95,9 @@ def test_table_wraps_without_losing_text(plain):
 
 @pytest.mark.parametrize("width", range(39, 53))
 def test_table_never_splits_a_word_that_could_fit(plain, width):
-    output = plain("| Register | Purpose |Saved by|Size|\n|--|--|--|--|\n| x0 | First argument | Caller | 64 bits |", width=width)
+    output = plain(
+        "| Register | Purpose |Saved by|Size|\n|--|--|--|--|\n| x0 | First argument | Caller | 64 bits |", width=width
+    )
     assert output.startswith("╭") and max(map(len, output.split("\n"))) <= width
     for word in ("Register", "Purpose", "argument", "Caller", "Saved", "bits"):
         assert word in output
@@ -127,9 +127,7 @@ def test_table_too_wide_for_the_terminal_becomes_a_list(plain):
 
 
 def test_code_keeps_its_layout(plain):
-    assert plain("```python\ndef f():\n\treturn 1\n\n\nx\n```") == (
-        "    def f():\n        return 1\n\n\n    x"
-    )
+    assert plain("```python\ndef f():\n\treturn 1\n\n\nx\n```") == ("    def f():\n        return 1\n\n\n    x")
     assert plain("    indented\n      more") == "    indented\n      more"
     assert plain("```nosuchlanguage\na\n```") == "    a"
 

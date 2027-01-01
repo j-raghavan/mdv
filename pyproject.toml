@@ -1,6 +1,6 @@
 [project]
 name = "mdv"
-version = "0.1.2"
+version = "0.1.3"
 description = "Read Markdown in the terminal: GitHub's syntax and more, paginated only when it needs to be"
 readme = "README.md"
 license = "Apache-2.0"

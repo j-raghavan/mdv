@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.3] - 2027-01-01
+
 ### Fixed
 
 - Text in very deep lists and quotes is no longer lost.

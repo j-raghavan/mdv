@@ -35,6 +35,29 @@ I ran the same file through [glow](https://github.com/charmbracelet/glow) 3.1.1,
 They are good at other things. Use glow to browse a folder of Markdown files or to see images in the terminal. Use bat to
 read code in almost any language, or to see Markdown exactly as it was typed.
 
+## Install
+
+You need Python 3.12 or later and [uv](https://docs.astral.sh/uv/).
+
+```sh
+uv tool install git+https://github.com/j-raghavan/mdv
+```
+
+The `mdv` package on PyPI is a different project.
+
+## Features
+
+- **GitHub's Markdown:** tables, task lists, strikethrough, autolinks, footnotes, alerts such as `> [!NOTE]`, emoji
+  such as `:rocket:`, front matter, and the HTML that GitHub allows, such as `<kbd>`, `<sub>` and `<details>`.
+- **Common extras:** `==highlights==` and definition lists.
+- **Mermaid diagrams:** flowcharts, sequence diagrams, pie charts and more, drawn with text characters by
+  [termaid](https://pypi.org/project/termaid/), so they scroll in the pager and survive a pipe.
+- **Maths:** `$...$`, `$$...$$` and `math` blocks as Unicode, so `\frac{a+b}{2}` becomes `(a+b)/2`. A command mdv does
+  not know stays as TeX.
+
+Links are clickable in terminals that support it. When the output is piped, their addresses are written out instead. So
+is the address of a link that is not safe to open with a click.
+
 ## Examples
 
 ### Mermaid diagrams
@@ -163,16 +186,6 @@ Saved by: Callee
 Size: 64 bits
 ```
 
-## Install
-
-You need Python 3.12 or later and [uv](https://docs.astral.sh/uv/).
-
-```sh
-uv tool install git+https://github.com/j-raghavan/mdv
-```
-
-The `mdv` package on PyPI is a different project.
-
 ## Use
 
 ```sh
@@ -201,18 +214,6 @@ mdv --update
 
 Nothing is installed unless you run that. To know about releases, mdv asks GitHub for the latest version number in the
 background, at most once a day and only when it prints to a terminal. Set `MDV_NO_UPDATE_CHECK=1` to turn that off.
-
-## What it shows
-
-- **GitHub's Markdown:** tables, task lists, strikethrough, autolinks, footnotes, alerts such as `> [!NOTE]`, emoji
-  such as `:rocket:`, front matter, and the HTML that GitHub allows, such as `<kbd>`, `<sub>` and `<details>`.
-- **Common extras:** `==highlights==` and definition lists.
-- **Mermaid diagrams:** flowcharts, sequence diagrams, pie charts and more, drawn with text characters by
-  [termaid](https://pypi.org/project/termaid/), so they scroll in the pager and survive a pipe.
-- **Maths:** `$...$`, `$$...$$` and `math` blocks as Unicode, so `\frac{a+b}{2}` becomes `(a+b)/2`. A command mdv does
-  not know stays as TeX.
-
-Links are clickable in terminals that support it. When the output is piped, their addresses are written out instead. So is the address of a link that is not safe to open with a click.
 
 ## Limits
 

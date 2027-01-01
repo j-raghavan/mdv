@@ -6,38 +6,64 @@ import shutil
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import NoReturn
 
 from mdv import __version__, pager
 from mdv.document import render
+from mdv.safety import clean
 
 # Longer lines than this are hard to read, however wide the terminal is.
 _MAX_WIDTH = 100
 _MIN_WIDTH = 20
+_INTERRUPTED = 130  # what shells expect after Ctrl-C
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command and return its exit code."""
     parser = _parser()
     options = parser.parse_args(argv)
-    if options.file is None and sys.stdin.isatty():
+    if sys.stdin is None and options.file in {None, "-"} or options.file is None and sys.stdin.isatty():
         parser.error("give a file to read, or pipe Markdown in")
+    if sys.stdout is None:
+        return _fail("standard output is closed")
     try:
         source, base = _read(options.file)
     except OSError as error:
-        print(f"mdv: {options.file}: {error.strerror}", file=sys.stderr)
-        return 1
+        return _fail(f"{options.file}: {error.strerror}")
+    except KeyboardInterrupt:
+        return _INTERRUPTED
     try:
         _show(source, base, options)
     except BrokenPipeError:
-        # The reader closed early, as `mdv notes.md | head` does. Python would complain again on exit without this.
-        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        _abandon_output()  # the reader closed early, as `mdv notes.md | head` does
+    except OSError as error:
+        _abandon_output()
+        return _fail(f"cannot write: {error.strerror}")
+    except KeyboardInterrupt:
+        return _INTERRUPTED
     return 0
 
 
+def _fail(message: str) -> int:
+    # A file name can hold escape sequences too.
+    print(f"mdv: {clean(message)}", file=sys.stderr)
+    return 1
+
+
+def _abandon_output() -> None:
+    """Send what is still buffered nowhere, or Python would try to write it again on exit and complain."""
+    os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message: str) -> NoReturn:
+        super().error(clean(message))
+
+
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="mdv", description="Read Markdown in the terminal.")
+    parser = _Parser(prog="mdv", description="Read Markdown in the terminal.")
     parser.add_argument("file", nargs="?", help="the file to read; leave it out, or use -, to read a pipe")
-    parser.add_argument("-w", "--width", type=_width, help=f"columns to use (default: the terminal, up to {_MAX_WIDTH})")
+    parser.add_argument("-w", "--width", type=_width, help=f"columns to use, if the terminal has them (default: up to {_MAX_WIDTH})")
     parser.add_argument("-P", "--no-pager", action="store_true", help="never open a pager")
     parser.add_argument(
         "--color", choices=["auto", "always", "never"], default="auto", help="when to use colour (default: auto)"
@@ -64,7 +90,9 @@ def _read(file: str | None) -> tuple[str, Path]:
 def _show(source: str, base: Path, options: argparse.Namespace) -> None:
     terminal = sys.stdout.isatty()
     columns, rows = shutil.get_terminal_size()
-    width = options.width or max(_MIN_WIDTH, min(columns, _MAX_WIDTH))
+    width = options.width or _MAX_WIDTH
+    if terminal or not options.width:
+        width = min(width, columns)
     colour = None
     if options.color == "always":
         colour = "standard"

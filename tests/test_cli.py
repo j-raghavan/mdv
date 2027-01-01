@@ -3,6 +3,7 @@
 import fcntl
 import os
 import pty
+import signal
 import struct
 import subprocess
 import sys
@@ -76,6 +77,25 @@ def test_bad_width(width):
     assert result.returncode == 2 and b"20 or more" in result.stderr
 
 
+def test_width_never_exceeds_the_terminal(note):
+    assert "─" * 50 + "\r\n" in run_in_terminal("-w", "90", "--color=never", note("***"), columns=50)[1]
+    assert "\n" + "─" * 10 + "\r\n" in "\n" + run_in_terminal("--color=never", note("***"), columns=10)[1]
+
+
+def test_relative_links_start_from_the_folder_of_the_file(note, tmp_path):
+    assert f";{tmp_path.as_uri()}/other.md\x1b" in run("--color", "always", note("[a](other.md)")).stdout.decode()
+
+
+def test_terminal_without_links_gets_addresses(note):
+    path = note("**a** [b](https://e.org)")
+    assert run_in_terminal(path, TERM="dumb")[1] == "a b (https://e.org)\r\n"
+
+
+def test_no_color(note):
+    output = run_in_terminal(note("**a** `b` [c](https://e.org)"), NO_COLOR="1")[1]
+    assert "\x1b[1ma" in output and "\x1b[31m" not in output and ";https://e.org\x1b" in output
+
+
 def test_odd_encodings(note):
     assert run(note(b"\xef\xbb\xbf# a")).stdout.startswith(b"a\n")
     assert run(note(b"caf\xe9")).stdout.decode() == "caf\ufffd\n"
@@ -88,6 +108,40 @@ def test_unreadable_files(tmp_path):
     assert run(str(tmp_path)).stderr.endswith(b"Is a directory\n")
 
 
+@pytest.mark.parametrize("arguments", [["\x1b]0;x\x07.md"], ["a", "\x1b[31m"]])
+def test_error_messages_cannot_send_escape_sequences(arguments):
+    result = run(*arguments)
+    assert result.returncode and result.stderr and not set(b"\x1b\x07") & set(result.stderr)
+
+
+def shell(command):
+    return subprocess.run(["bash", "-c", command], capture_output=True, timeout=20)
+
+
+@pytest.mark.parametrize(
+    ("redirection", "code", "message"),
+    [
+        ("<&-", 2, b"give a file to read"),
+        ("- <&-", 2, b"give a file to read"),
+        ("{note} >&-", 1, b"mdv: standard output is closed"),
+        ("{note} >/dev/full", 1, b"mdv: cannot write: No space left on device"),
+    ],
+)
+def test_broken_streams_give_a_short_message(note, redirection, code, message):
+    result = shell(f"{sys.executable} -m mdv {redirection.format(note=note('a'))}")
+    assert result.returncode == code and message in result.stderr and b"Traceback" not in result.stderr
+
+
+@pytest.mark.parametrize("moment", ["_read", "render"])
+def test_ctrl_c_is_quiet(note, monkeypatch, capfd, moment):
+    def interrupt(*_arguments, **_options):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(cli, moment, interrupt)
+    assert cli.main([note("a")]) == 130
+    assert capfd.readouterr() == ("", "")
+
+
 def test_no_file_and_no_pipe():
     code, output = run_in_terminal()
     assert code == 2 and "give a file to read" in output
@@ -97,6 +151,12 @@ def test_reader_that_closes_early_is_not_an_error(note):
     command = f"{sys.executable} -m mdv {note(LONG * 50)} | head -1"
     result = subprocess.run(["bash", "-o", "pipefail", "-c", command], capture_output=True, timeout=20)
     assert (result.returncode, result.stdout, result.stderr) == (0, b"line 0\n", b"")
+    short = subprocess.run(
+        ["bash", "-o", "pipefail", "-c", f"(sleep 0.5; {sys.executable} -m mdv {note('a')}) | true"],
+        capture_output=True,
+        timeout=20,
+    )
+    assert (short.returncode, short.stderr) == (0, b"")
 
 
 PAGER = "sed s/^/paged:/"
@@ -114,7 +174,7 @@ def test_pager_can_be_turned_off(note):
     assert "paged:" in run_in_terminal(path, PAGER="cat", MDV_PAGER=PAGER)[1]
 
 
-@pytest.mark.parametrize("command", ["/no/such/pager", "true"])
+@pytest.mark.parametrize("command", ["/no/such/pager", "sh -c nope", "true"])
 def test_pager_that_fails_or_quits_early(note, command):
     code, output = run_in_terminal(note(LONG), PAGER=command)
     assert code == 0 and "Traceback" not in output
@@ -138,8 +198,6 @@ def test_pager_command(environ, command):
 
 
 def test_ctrl_c_goes_to_the_pager_and_is_restored(monkeypatch, capfd):
-    import signal
-
     before = signal.getsignal(signal.SIGINT)
     script = "import os,signal,sys; os.kill(os.getppid(), signal.SIGINT); sys.stdout.write(sys.stdin.read())"
     assert pager._page("text\n", [sys.executable, "-c", script])

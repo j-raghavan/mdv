@@ -7,6 +7,9 @@ import subprocess
 import sys
 from collections.abc import Mapping
 
+# How a shell reports a command that it could not execute, or not find.
+_NOT_RUN = {126, 127}
+
 
 def show(text: str, *, height: int) -> None:
     """Page the text if it would scroll off a screen this many rows high."""
@@ -28,7 +31,7 @@ def _command(environ: Mapping[str, str]) -> list[str]:
 
 
 def _page(text: str, command: list[str]) -> bool:
-    """Run the pager until the reader leaves it. False if it could not be started."""
+    """Run the pager until the reader leaves it. False if it could not be run."""
     environ = {**os.environ, "LESSCHARSET": "utf-8"}
     try:
         pager = subprocess.Popen(command, stdin=subprocess.PIPE, env=environ)
@@ -40,4 +43,4 @@ def _page(text: str, command: list[str]) -> bool:
         pager.communicate(text.encode())  # copes with a reader who quits before the end
     finally:
         signal.signal(signal.SIGINT, previous)
-    return True
+    return pager.returncode not in _NOT_RUN

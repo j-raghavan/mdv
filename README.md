@@ -26,7 +26,7 @@ curl -s "$URL" | mdv     # reads a pipe
 
 | Option | What it does |
 | --- | --- |
-| `-w`, `--width N` | Use N columns. The default is the terminal's width, up to 100. |
+| `-w`, `--width N` | Use N columns, or as many as the terminal has if that is fewer. The default is 100. |
 | `-P`, `--no-pager` | Never open a pager. |
 | `--color WHEN` | `auto`, `always` or `never`. `NO_COLOR` is respected too. |
 
@@ -41,10 +41,11 @@ and `q` to leave.
 - **Maths:** `$...$`, `$$...$$` and `math` blocks as Unicode, so `\frac{a+b}{2}` becomes `(a+b)/2`. A command mdv does
   not know stays as TeX.
 
-Links are clickable in terminals that support it. When the output is piped, their addresses are written out instead.
+Links are clickable in terminals that support it. When the output is piped, their addresses are written out instead. So is the address of a link that is not safe to open with a click.
 
 ## Limits
 
+- Comments, scripts, style sheets and footnotes that nothing refers to are left out, as they are on GitHub.
 - Mermaid diagrams are shown as source, and images as a labelled link.
 - The layout is fixed when the pager opens, so it does not follow a resized window.
 - A table too wide for the terminal is shown as a list of its rows.

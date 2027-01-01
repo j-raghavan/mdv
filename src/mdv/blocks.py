@@ -69,16 +69,17 @@ class _Table:
     aligns: list[str]
 
     def __rich_console__(self, console: Console, options: ConsoleOptions) -> RenderResult:
-        needed = 1
-        for column in zip(self.header, *self.rows):
-            longest_word = max(Measurement.get(console, options, cell).minimum for cell in column)
-            needed += min(longest_word, _MIN_COLUMN) + 3
-        yield self._as_table() if needed <= options.max_width else self._as_list()
+        columns = [[Measurement.get(console, options, cell) for cell in column] for column in zip(self.header, *self.rows)]
+        words = [max(cell.minimum for cell in column) for column in columns]
+        narrowest = [min(word, _MIN_COLUMN) for word in words]
+        widest = [max(cell.maximum for cell in column) for column in columns]
+        room = options.max_width - 3 * len(columns) - 1  # what the borders and the padding leave
+        yield self._as_table(_share(room, narrowest, words, widest)) if sum(narrowest) <= room else self._as_list()
 
-    def _as_table(self) -> Table:
+    def _as_table(self, widths: list[int]) -> Table:
         table = Table(box=box.ROUNDED, border_style=_DIM, header_style=_BOLD)
-        for title, align in zip(self.header, self.aligns):
-            table.add_column(title, justify=align, overflow="fold")
+        for title, align, width in zip(self.header, self.aligns, widths):
+            table.add_column(title, justify=align, overflow="fold", width=width)
         for row in self.rows:
             table.add_row(*row)
         return table
@@ -220,6 +221,16 @@ class BlockRenderer:
     def _footnote(self, node: SyntaxTreeNode) -> _Prefixed:
         marker = f"[{node.meta['id'] + 1}] "
         return _Prefixed(self.render(node.children), marker, " " * len(marker), NOTE)
+
+
+def _share(room: int, narrowest: list[int], words: list[int], widest: list[int]) -> list[int]:
+    """Share the room between columns: first to keep words whole, then to avoid line breaks. Rich would split words."""
+    widths = list(narrowest)
+    for wanted in (words, widest):
+        for _ in range(min(room, sum(wanted)) - sum(widths)):
+            _, index = min((width, index) for index, width in enumerate(widths) if width < wanted[index])
+            widths[index] += 1
+    return widths
 
 
 def _code(source: str, language: str) -> _Prefixed:

@@ -67,6 +67,18 @@ def test_time_grows_in_line_with_the_input(start, repeated, end):
     assert seconds(8000) < 24 * max(small, 0.002)
 
 
+@pytest.mark.parametrize("depth", [49, 50, 99, 100, 150, 400, 2000])
+@pytest.mark.parametrize("marker", ["> ", "- ", "1. ", "> - "])
+def test_nesting_never_loses_text(plain, marker, depth):
+    assert "inner" in plain(marker * depth + "inner")
+
+
+@pytest.mark.parametrize("depth", [50, 120, 400])
+def test_every_level_of_a_deep_list_is_shown(plain, depth):
+    words = plain("\n".join(f"{'  ' * level}- word{level}" for level in range(depth)), width=100).split()
+    assert [word for word in words if word.startswith("word")] == [f"word{level}" for level in range(depth)]
+
+
 def test_hopelessly_nested_document_is_shown_as_source(plain):
     source = "**a " * 2000 + "\x1b" + "b**" * 2000
     assert "".join(plain(source).split()) == "".join(source.replace("\x1b", "").split())

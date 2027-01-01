@@ -78,7 +78,9 @@ def test_notice_names_both_versions_and_the_command(found):
     )
 
 
-@pytest.mark.parametrize("text", ["", __version__, "0.0.9", "nonsense", "99.0.0\x1b[31m", "99.0.0; rm -rf ~", "99.0", "٩.0.0"])
+@pytest.mark.parametrize(
+    "text", ["", __version__, "0.0.9", "nonsense", "99.0.0\x1b[31m", "99.0.0; rm -rf ~", "99.0", "٩.0.0"]
+)
 def test_no_notice_without_a_newer_valid_version(found, text):
     found(text)
     assert updates.notice() is None
@@ -172,7 +174,14 @@ def test_latest_release_is_saved(github, found):
 
 @pytest.mark.parametrize(
     ("body", "status"),
-    [(b"{}", 404), (b"not json", 200), (b"[]", 200), (b"{}", 200), (b'{"tag_name": null}', 200), (b'{"tag_name": "v1; ls"}', 200)],
+    [
+        (b"{}", 404),
+        (b"not json", 200),
+        (b"[]", 200),
+        (b"{}", 200),
+        (b'{"tag_name": null}', 200),
+        (b'{"tag_name": "v1; ls"}', 200),
+    ],
 )
 def test_bad_answer_changes_nothing_and_is_reported_by_update(github, found, capsys, body, status):
     path = found("1.2.3")

@@ -8,9 +8,52 @@ import pytest
 from mdv.document import render
 
 _ANSI = re.compile(r"\x1b\[[\d;]*m|\x1b\]8;[^\x1b]*\x1b\\")
-PIECES = ["# ", "- ", "> ", "1. ", "|", "a|b\n-|-\n", "```", "$", "$$", "==", "**", "_", "~", "<b>", "</b>", "<x", "&#157;", "<td>", "<a href=b>", "$x$", "<i>",
-          "\x1b[31m", "[^1]", "[^1]: ", "[a](b)", "![", "](", "\n", "\n\n", "    ", "word ", "\\", "{", "^", "---\n", "\x9b", "漢字", ":+1:",
-          "[!NOTE]\n", "- [ ] ", ": ", "<!--", "<a href='", "'>"]
+PIECES = [
+    "# ",
+    "- ",
+    "> ",
+    "1. ",
+    "|",
+    "a|b\n-|-\n",
+    "```",
+    "$",
+    "$$",
+    "==",
+    "**",
+    "_",
+    "~",
+    "<b>",
+    "</b>",
+    "<x",
+    "&#157;",
+    "<td>",
+    "<a href=b>",
+    "$x$",
+    "<i>",
+    "\x1b[31m",
+    "[^1]",
+    "[^1]: ",
+    "[a](b)",
+    "![",
+    "](",
+    "\n",
+    "\n\n",
+    "    ",
+    "word ",
+    "\\",
+    "{",
+    "^",
+    "---\n",
+    "\x9b",
+    "漢字",
+    ":+1:",
+    "[!NOTE]\n",
+    "- [ ] ",
+    ": ",
+    "<!--",
+    "<a href='",
+    "'>",
+]
 
 
 def test_empty_document():
@@ -23,8 +66,16 @@ def test_windows_line_endings(plain):
 
 @pytest.mark.parametrize(
     "source",
-    ["\x1b[31mred", "\x9b31mred", "`\x1b]0;title\x07`", "<p>&#157;0;title&#144;x</p>", "<a href='https://e.org/&#27;[31m'>x</a>",
-     "```\n\x1b[2J\n```", "$\x1b[2J$", "---\na: \x1b[2J\n---"],
+    [
+        "\x1b[31mred",
+        "\x9b31mred",
+        "`\x1b]0;title\x07`",
+        "<p>&#157;0;title&#144;x</p>",
+        "<a href='https://e.org/&#27;[31m'>x</a>",
+        "```\n\x1b[2J\n```",
+        "$\x1b[2J$",
+        "---\na: \x1b[2J\n---",
+    ],
 )
 def test_document_cannot_send_escape_sequences(plain, coloured, source):
     assert not re.search(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]", plain(source))
@@ -65,6 +116,18 @@ def test_time_grows_in_line_with_the_input(start, repeated, end):
     # Eight times the input takes about 8 times as long, or 64 times if the work is quadratic.
     small = min(seconds(1000) for _ in range(3))
     assert seconds(8000) < 24 * max(small, 0.002)
+
+
+@pytest.mark.parametrize("depth", [49, 50, 99, 100, 150, 400, 2000])
+@pytest.mark.parametrize("marker", ["> ", "- ", "1. ", "> - "])
+def test_nesting_never_loses_text(plain, marker, depth):
+    assert "inner" in plain(marker * depth + "inner")
+
+
+@pytest.mark.parametrize("depth", [50, 120, 400])
+def test_every_level_of_a_deep_list_is_shown(plain, depth):
+    words = plain("\n".join(f"{'  ' * level}- word{level}" for level in range(depth)), width=100).split()
+    assert [word for word in words if word.startswith("word")] == [f"word{level}" for level in range(depth)]
 
 
 def test_hopelessly_nested_document_is_shown_as_source(plain):

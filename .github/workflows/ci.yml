@@ -25,6 +25,8 @@ jobs:
         run: uv lock --check
       - name: Ruff
         run: uv run --only-group dev ruff check --output-format=github .
+      - name: Formatting
+        run: uv run --only-group dev ruff format --check .
 
   tests:
     name: Tests (Python ${{ matrix.python }})

@@ -35,6 +35,7 @@ def render(source: str, *, width: int, base: Path, colour: ColourSystem | None =
         width=width,
         force_terminal=colour is not None,
         color_system=colour,
+        no_color=None if colour == "auto" else False,  # asking for colours by name outranks NO_COLOR
         legacy_windows=False,
         highlight=False,
         markup=False,

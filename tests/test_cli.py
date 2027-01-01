@@ -33,7 +33,9 @@ def run(*arguments, **options):
 
 def run_in_terminal(*arguments, rows=24, columns=80, **environ):
     """Run mdv in a terminal of the given size and return everything it printed."""
-    settings = {key: value for key, value in os.environ.items() if key not in {"PAGER", "MDV_PAGER", "LESS", "NO_COLOR"}}
+    settings = {
+        key: value for key, value in os.environ.items() if key not in {"PAGER", "MDV_PAGER", "LESS", "NO_COLOR"}
+    }
     settings |= {"TERM": "xterm-256color", **environ}
     master, slave = pty.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, columns, 0, 0))
@@ -65,7 +67,14 @@ def test_colour_choices(note):
     assert "\x1b[1m" not in run_in_terminal("--color", "never", note("**a**"))[1]
 
 
+def test_asking_for_colour_outranks_no_color(note):
+    environ = os.environ | {"NO_COLOR": "1"}
+    assert b"\x1b[31ma" in run("--color", "always", note("`a`"), env=environ).stdout
+    assert "\x1b[31ma" in run_in_terminal("--color", "always", note("`a`"), NO_COLOR="1")[1]
+
+
 def test_width(note):
+    assert run(note("***")).stdout.decode() == "─" * 80 + "\n"
     assert run("-w", "20", note("***")).stdout.decode() == "─" * 20 + "\n"
     assert "─" * 50 + "\r\n" in run_in_terminal("--color=never", note("***"), columns=50)[1]
     assert "─" * 100 + "\r\n" in run_in_terminal("--color=never", note("***"), columns=200)[1]

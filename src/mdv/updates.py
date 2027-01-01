@@ -75,7 +75,9 @@ def update() -> int:
     source = f"git+{_REPOSITORY}@v{latest}"
     uv = shutil.which("uv")
     if not uv or not Path(sys.prefix, "uv-receipt.toml").exists():
-        return _fail(f"{latest} is available, but uv did not install this copy. Update it the way you installed it, from {source}")
+        return _fail(
+            f"{latest} is available, but uv did not install this copy. Update it the way you installed it, from {source}"
+        )
     print(f"Updating mdv from {__version__} to {latest}.", flush=True)
     return subprocess.run([uv, "tool", "install", "--force", source]).returncode
 

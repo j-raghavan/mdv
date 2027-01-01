@@ -28,11 +28,7 @@ _MAX_AMPERSANDS = 10
 
 def draw(source: str, width: int) -> Text | None:
     """Draw the diagram, or return None if it is not valid, not supported, too large or too wide."""
-    if (
-        source.count("\n") > _MAX_LINES
-        or len(source) > _MAX_CHARACTERS
-        or source.count("&") > _MAX_AMPERSANDS
-    ):
+    if source.count("\n") > _MAX_LINES or len(source) > _MAX_CHARACTERS or source.count("&") > _MAX_AMPERSANDS:
         return None
     for layout in _LAYOUTS:
         try:

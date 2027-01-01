@@ -15,6 +15,9 @@ from mdit_py_plugins.gfm import gfm_plugin
 from mdv.safety import clean
 
 _EQUALS = ord("=")
+# The parser drops whatever is nested deeper than its limit. Python's recursion limit has to come first: that raises an
+# error, and the document is then shown as source.
+_NO_LIMIT = 1_000_000
 # A dollar next to a space, a letter or a digit does not delimit maths: think of $5 and $10, or $HOME/bin:$PATH.
 _MATHS = re.compile(
     r"(?<![\w$])(?:\$\$(?P<display>(?:\\.|[^\\$])+)\$\$|\$(?!\s)(?P<text>(?:\\.|[^\\$])+)(?<!\s)\$(?![\w$]))", re.DOTALL
@@ -28,8 +31,7 @@ def parse(source: str) -> SyntaxTreeNode:
 
 
 def _markdown() -> MarkdownIt:
-    # The parser drops whatever is nested deeper than maxNesting, and its default of 20 is within reach.
-    md = MarkdownIt("commonmark", {"maxNesting": 100})
+    md = MarkdownIt("commonmark", {"maxNesting": _NO_LIMIT})
     md.use(gfm_plugin, front_matter=True)
     md.use(dollarmath_plugin, allow_labels=False)
     md.inline.ruler.at("math_inline", _scan_maths)  # the plugin's own rule takes shell variables for maths

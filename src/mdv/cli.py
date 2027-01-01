@@ -69,7 +69,9 @@ class _Parser(argparse.ArgumentParser):
 def _parser() -> argparse.ArgumentParser:
     parser = _Parser(prog="mdv", description="Read Markdown in the terminal.")
     parser.add_argument("file", nargs="?", help="the file to read; leave it out, or use -, to read a pipe")
-    parser.add_argument("-w", "--width", type=_width, help=f"columns to use, if the terminal has them (default: up to {_MAX_WIDTH})")
+    parser.add_argument(
+        "-w", "--width", type=_width, help=f"columns to use, if the terminal has them (default: up to {_MAX_WIDTH})"
+    )
     parser.add_argument("-P", "--no-pager", action="store_true", help="never open a pager")
     parser.add_argument(
         "--color", choices=["auto", "always", "never"], default="auto", help="when to use colour (default: auto)"

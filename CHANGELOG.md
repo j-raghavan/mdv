@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.1.3] - 2027-01-01
+
+### Fixed
+
+- Text in very deep lists and quotes is no longer lost.
+- `--color always` shows colours even if `NO_COLOR` is set.
+
 ## [0.1.2] - 2027-01-01
 
 ### Fixed

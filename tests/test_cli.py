@@ -181,6 +181,30 @@ def test_pager_that_fails_or_quits_early(note, command):
     assert ("line 99" in output) == (command != "true")
 
 
+def known_release(tmp_path, version):
+    """Settings for a run that finds this version in its cache, checked just now."""
+    path = tmp_path / "known" / "mdv" / "latest-version"
+    path.parent.mkdir(parents=True)
+    path.write_text(version)
+    return {"XDG_CACHE_HOME": str(tmp_path / "known"), "MDV_NO_UPDATE_CHECK": ""}
+
+
+def test_new_release_is_mentioned_after_the_document(note, tmp_path):
+    path, settings = note("a\n\nb\n\nc"), known_release(tmp_path, "99.0.0")  # five lines, then two for the notice
+    output = run_in_terminal(path, rows=8, PAGER=PAGER, **settings)[1]
+    assert output.startswith("a\r\n") and "c\r\n\r\nmdv 99.0.0 is available" in output
+    assert run_in_terminal(path, rows=7, PAGER=PAGER, **settings)[1].startswith("paged:a")
+    # At 40 columns the notice takes two rows itself.
+    assert run_in_terminal(path, rows=9, columns=40, PAGER=PAGER, **settings)[1].startswith("a")
+    assert run_in_terminal(path, rows=8, columns=40, PAGER=PAGER, **settings)[1].startswith("paged:a")
+    assert "available" not in run_in_terminal(path, PAGER=PAGER)[1]
+
+
+def test_piped_output_never_mentions_a_release(note, tmp_path):
+    result = run(note("a"), env={**os.environ, **known_release(tmp_path, "99.0.0")})
+    assert (result.stdout, result.stderr) == (b"a\n", b"")
+
+
 @pytest.mark.parametrize(
     ("environ", "command"),
     [

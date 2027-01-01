@@ -1,6 +1,7 @@
 """Turn the text inside a block, with its emphasis, links and HTML tags, into styled text."""
 
 import re
+from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from html import unescape
@@ -146,6 +147,7 @@ class _Writer:
         self._markup = markup or set()
         self._pieces: list[tuple[str, Style]] = []
         self._open: list[_OpenTag] = []
+        self._open_names: Counter[str] = Counter()  # saves searching through every open tag for each piece of text
 
     def finish(self) -> Text:
         self._close_down_to(0)
@@ -252,7 +254,7 @@ class _Writer:
         self._html_text(source[pos:])
 
     def _html_text(self, text: str) -> None:
-        if not any(tag.name == "pre" for tag in self._open):
+        if not self._open_names["pre"]:
             text = re.sub(r"\s+", " ", text)
             if self._at_line_start() or self._pieces[-1][0].endswith(" "):
                 text = text.lstrip()
@@ -309,17 +311,20 @@ class _Writer:
                 return maths.script(text, table, marker)
 
         self._open.append(_OpenTag(name, style, change, href, len(self._pieces)))
+        self._open_names[name] += 1
 
     def _end(self, name: str) -> None:
-        names = [tag.name for tag in self._open]
-        if name in names:
-            self._close_down_to(len(names) - 1 - names[::-1].index(name))
+        if self._open_names[name]:
+            while self._open[-1].name != name:
+                self._close_down_to(len(self._open) - 1)
+            self._close_down_to(len(self._open) - 1)
         if name in _LINE_TAGS:
             self._new_line()
 
     def _close_down_to(self, depth: int) -> None:
         while len(self._open) > depth:
             tag = self._open.pop()
+            self._open_names[tag.name] -= 1
             self._write_address(tag.href, tag.start)
 
 

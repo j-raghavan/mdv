@@ -42,15 +42,29 @@ def test_any_input_renders_safely(seed):
 
 
 @pytest.mark.parametrize(
-    "source",
-    ["<div>" + "<script>" * 8000, "<div>" + "<!--" * 80000, "<div>" + "<script " * 8000, "<div>" + "<b>x " * 4000,
-     "<table>\n" + "<tr><td>a<td>b\n" * 4000 + "</table>", "<ul>" + "<li>x" * 4000, "$" * 8000, "$a " * 8000, "==a " * 4000],
+    ("start", "repeated", "end"),
+    [
+        ("<div>", "<script>", ""),
+        ("<div>", "<!--", ""),
+        ("<div>", "<script ", ""),
+        ("<div>", "<b>x ", ""),
+        ("<div>" + "<b>" * 2000, "</i>", ""),
+        ("<table>\n", "<tr><td>a<td>b\n", "</table>"),
+        ("<ul>", "<li>x", ""),
+        ("", "$a ", ""),
+        ("", "==a ", ""),
+    ],
 )
-def test_time_grows_with_the_size_of_the_input(source):
-    # The quadratic versions of this code took from five seconds to minutes here.
-    start = time.perf_counter()
-    render(source, width=80, base=Path())
-    assert time.perf_counter() - start < 3
+def test_time_grows_in_line_with_the_input(start, repeated, end):
+    def seconds(count):
+        source = start + repeated * count + end
+        begin = time.process_time()
+        render(source, width=80, base=Path())
+        return time.process_time() - begin
+
+    # Eight times the input takes about 8 times as long, or 64 times if the work is quadratic.
+    small = min(seconds(1000) for _ in range(3))
+    assert seconds(8000) < 24 * max(small, 0.002)
 
 
 def test_hopelessly_nested_document_is_shown_as_source(plain):

@@ -53,13 +53,20 @@ _ACCENTS = {
 # Common names that the symbol table of pylatexenc lacks.
 _NAMES = {"colon": ":", "iff": "⟺", "implies": "⟹", "Re": "ℜ", "Im": "ℑ", "mod": "mod", "bmod": "mod"}
 _NAMES |= {name: name for name in "det gcd lcm deg dim ker hom arg Pr".split()}
-_MATRICES = {"matrix": "[]", "pmatrix": "()", "bmatrix": "[]", "Bmatrix": "{}", "vmatrix": "||", "Vmatrix": "‖‖"}
+_MATRICES = {"matrix": "[]", "smallmatrix": "[]", "pmatrix": "()", "bmatrix": "[]", "Bmatrix": "{}", "vmatrix": "||", "Vmatrix": "‖‖"}
+_LINES = {"equation", "align", "aligned", "alignat", "alignedat", "gather", "gathered", "split", "cases", "array"}
+_WITH_ARGUMENT = {"array", "alignat", "alignedat"}
+# Separators inside an environment. The parser removes control characters, so a formula cannot contain them.
+_CELL, _ROW = "\x1f", "\x1e"
+# What multiplies a fraction or root when it stands right before or after it.
+_OPERAND_BEFORE = re.compile(rf"[\w)\]{re.escape(_SCRIPT_CHARS)}]$")
+_OPERAND_AFTER = re.compile(rf"[\w(\[√^_{re.escape(_SCRIPT_CHARS)}]")
 
 
 def to_unicode(tex: str) -> str:
     """Return the formula as Unicode, or the source itself if it is not well formed."""
     try:
-        return _Converter(tex).convert()
+        return _Converter(tex).convert() or tex.strip()
     except (_Malformed, RecursionError):
         return tex.strip()
 
@@ -75,13 +82,17 @@ class _Malformed(Exception):
     """The formula has unbalanced braces or a missing argument."""
 
 
+class _Compound(str):
+    """A fraction or root, which needs brackets when something stands directly next to it."""
+
+
 class _Converter:
     def __init__(self, tex: str) -> None:
         self._tokens = _TOKEN.findall(tex.strip())
         self._pos = 0
 
     def convert(self) -> str:
-        text = self._sequence(until=None)
+        text = self._sequence(until=None).replace(_ROW, "\n").replace(_CELL, " ")
         lines = (re.sub(r"[ \t]+", " ", line).strip() for line in text.split("\n"))
         return "\n".join(line for line in lines if line)
 
@@ -102,7 +113,7 @@ class _Converter:
             if token == until:
                 break
             parts.append(self._convert(token))
-        return "".join(parts)
+        return _join(parts)
 
     def _argument(self) -> str:
         token = self._next()
@@ -122,7 +133,11 @@ class _Converter:
         if token.isspace():
             return " "
         if token == "\\\\":
-            return "\n"
+            if self._peek() == "[":  # extra space below the row, as in \\\\[2pt]
+                self._raw_group("[", "]")
+            return _ROW
+        if token == "&":
+            return _CELL
         if token in _ESCAPES:
             return _ESCAPES[token]
         if token in _SPACES:
@@ -137,7 +152,7 @@ class _Converter:
     def _command(self, token: str) -> str:
         if token in _FRACTIONS:
             top, bottom = self._argument(), self._argument()
-            return f"{_bracket(top, _PRODUCT)}/{_bracket(bottom, _SINGLE)}"
+            return _Compound(f"{_bracket(top, _PRODUCT)}/{_bracket(bottom, _SINGLE)}")
         if token == "\\sqrt":
             return self._root()
         if token == "\\binom":
@@ -157,30 +172,62 @@ class _Converter:
 
     def _unknown(self, token: str) -> str:
         """Keep the command and its arguments as they were written."""
-        while self._peek() == "{":
-            token += f"{{{self._argument()}}}"
-        return token
+        while True:
+            following = self._tokens[self._pos : self._pos + 2]
+            if following[:1] == ["["]:
+                token += self._raw_group("[", "]")
+            elif following[:1] == ["{"]:
+                token += self._raw_group("{", "}")
+            elif len(following) == 2 and following[0].isspace() and following[1] == "{":
+                token += self._next()
+            else:
+                return token
+
+    def _raw_group(self, opening: str, closing: str) -> str:
+        """Read a bracketed argument without converting it."""
+        start = self._pos
+        depth = 0
+        while True:
+            depth += {opening: 1, closing: -1}.get(self._next(), 0)
+            if not depth:
+                return "".join(self._tokens[start : self._pos])
 
     def _root(self) -> str:
         degree = ""
         if self._peek() == "[":
             self._next()
             degree = script(self._sequence(until="]"), SUPERSCRIPTS, "^")
-        return f"{degree}√{_bracket(self._argument(), _SINGLE)}"
+        return _Compound(f"{degree}√{_bracket(self._argument(), _SINGLE)}")
 
     def _environment(self) -> str:
         name = self._argument()
-        start = self._pos
-        depth = 1
-        while depth:
-            depth += {"\\begin": 1, "\\end": -1}.get(self._next(), 0)
-        body = _Converter("".join(self._tokens[start : self._pos - 1])).convert()
-        self._argument()
-        rows = [re.sub(r"\s*&\s*", " ", row).strip() for row in body.split("\n")]
-        if name in _MATRICES:
-            left, right = _MATRICES[name]
-            return f"{left}{'; '.join(rows)}{right}"
-        return "\n".join(f"{{ {row}" for row in rows) if name == "cases" else "\n".join(rows)
+        kind = name.removesuffix("*")
+        if kind not in _MATRICES and kind not in _LINES:
+            raise _Malformed
+        if kind in _WITH_ARGUMENT:
+            self._raw_group("{", "}")
+        rows = [[cell.strip() for cell in row.split(_CELL)] for row in self._sequence(until="\\end").split(_ROW)]
+        if self._argument() != name:
+            raise _Malformed
+        rows = [row for row in rows if any(row)]
+        if kind in _MATRICES:
+            left, right = _MATRICES[kind]
+            return f"{left}{'; '.join(', '.join(cell or '·' for cell in row) for row in rows)}{right}"
+        start = "{ " if kind == "cases" else ""
+        return _ROW.join(start + " ".join(filter(None, row)) for row in rows)
+
+
+def _join(parts: list[str]) -> str:
+    """Put a formula together, with brackets where 2 next to 1/2 would otherwise read as 21/2."""
+    solid = [index for index, part in enumerate(parts) if part.strip()]
+    if len(solid) == 1:
+        return parts[solid[0]]  # still a compound, for whatever this group stands next to
+    for place, index in enumerate(solid):
+        before = parts[solid[place - 1]] if place else ""
+        after = parts[solid[place + 1]] if place + 1 < len(solid) else ""
+        if isinstance(parts[index], _Compound) and (_OPERAND_BEFORE.search(before) or _OPERAND_AFTER.match(after)):
+            parts[index] = f"({parts[index]})"
+    return "".join(parts)
 
 
 def _bracket(text: str, safe: re.Pattern[str]) -> str:

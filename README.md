@@ -196,10 +196,10 @@ curl -s "$URL" | mdv     # reads a pipe
 
 | Option | What it does |
 | --- | --- |
-| `-w`, `--width N` | Use N columns, or as many as the terminal has if that is fewer. The default is 100. |
+| `-w`, `--width N` | Use N columns, or as many as the terminal has if that is fewer. The default is the width of the terminal, up to 100, or 80 in a pipe. |
 | `-P`, `--no-pager` | Never open a pager. |
 | `--update` | Install the latest release. |
-| `--color WHEN` | `auto`, `always` or `never`. `NO_COLOR` is respected too. |
+| `--color WHEN` | `auto`, `always` or `never`. `auto` respects `NO_COLOR`, and `always` outranks it. |
 
 The pager is `$MDV_PAGER`, then `$PAGER`, then `less`. In `less`, use space and `b` to move by a page, `/` to search
 and `q` to leave.

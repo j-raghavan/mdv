@@ -12,6 +12,14 @@ def no_update_check(monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
 
 
+@pytest.fixture(autouse=True)
+def ordinary_terminal(monkeypatch):
+    """Keep the colour settings of whoever runs the tests out of them."""
+    for name in ("NO_COLOR", "FORCE_COLOR", "COLORTERM", "COLUMNS", "LINES"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("TERM", "xterm-256color")
+
+
 @pytest.fixture
 def plain():
     """Render Markdown as plain text, without the final newline."""

@@ -67,8 +67,8 @@ class Context:
 
     base: Path
     """The folder that relative links start from."""
-    links: bool
-    """Whether the output can hold clickable links. If not, addresses are written out."""
+    styled: bool
+    """Whether the output can hold styles and clickable links. If not, text has to say what they would."""
 
 
 def inline_text(nodes: Sequence[SyntaxTreeNode], context: Context, style: Style | None = None) -> Text:
@@ -211,7 +211,7 @@ class _Writer:
     def _target(self, href: str) -> str | None:
         """The full address to open on a click, or None if it cannot or should not be opened that way."""
         href = clean(href).replace("\n", "").replace("\t", "").strip()
-        if not self._context.links or not href or href.startswith("#"):
+        if not self._context.styled or not href or href.startswith("#"):
             return None
         if href.startswith("//"):
             return f"https:{href}"

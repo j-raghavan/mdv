@@ -22,7 +22,7 @@ _BOLD = Style(bold=True)
 _HEADINGS = {
     1: Style(color="magenta", bold=True),
     2: Style(color="cyan", bold=True),
-    3: Style(color="blue", bold=True),
+    3: Style(color="blue", bold=True, underline=True),
     4: Style(color="green", bold=True),
     5: Style(color="yellow", bold=True),
     6: Style(bold=True, dim=True),
@@ -134,7 +134,8 @@ class BlockRenderer:
         style = _HEADINGS[level]
         text = self._inline(node, style)
         if level > 2:
-            return Text.assemble((f"{'#' * level} ", style + _DIM), text)
+            # Without styles, a small heading would look like any other line.
+            return text if self._context.styled else Text.assemble(f"{'#' * level} ", text)
         return Group(text, Rule(characters="━" if level == 1 else "─", style=style))
 
     def _hr(self, node: SyntaxTreeNode) -> Rule:

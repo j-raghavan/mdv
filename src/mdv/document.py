@@ -41,7 +41,7 @@ def render(source: str, *, width: int, base: Path, colour: ColourSystem | None =
         emoji=False,
     )
     # Not every terminal that asks for colour gets it: TERM=dumb has neither colours nor links.
-    context = Context(base=base, links=console.color_system is not None)
+    context = Context(base=base, styled=console.color_system is not None)
     try:
         console.print(_Safe(BlockRenderer(context).render(parse(source).children)))
     except RecursionError:  # hundreds of nested marks: better to show the source than nothing

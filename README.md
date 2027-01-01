@@ -1,5 +1,11 @@
 # mdv
 
+[![Release](https://img.shields.io/github/v/release/j-raghavan/mdv?sort=semver&label=release)](https://github.com/j-raghavan/mdv/releases/latest)
+[![CI](https://github.com/j-raghavan/mdv/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/j-raghavan/mdv/actions/workflows/ci.yml)
+[![Coverage: 97% or more](https://img.shields.io/badge/coverage-97%25%2B-brightgreen)](pyproject.toml)
+[![Python 3.12 to 3.14](https://img.shields.io/badge/python-3.12%20to%203.14-blue?logo=python&logoColor=white)](pyproject.toml)
+[![Licence: Apache 2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
+
 Read Markdown in the terminal. mdv lays a file out with colours, tables and highlighted code, and opens a pager only
 when the result does not fit on the screen.
 

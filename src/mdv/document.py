@@ -7,6 +7,7 @@ from typing import Literal
 
 from rich.console import Console, ConsoleOptions, RenderableType, RenderResult
 from rich.segment import Segment
+from rich.text import Text
 
 from mdv.blocks import BlockRenderer
 from mdv.inline import Context
@@ -18,7 +19,7 @@ ColourSystem = Literal["auto", "standard", "256", "truecolor"]
 
 @dataclass
 class _Safe:
-    """The last stop before the terminal: entities such as &#27; can bring back what the parser cleaned."""
+    """The last stop before the terminal: entities such as &#157; can bring back what the parser removed."""
 
     content: RenderableType
 
@@ -39,6 +40,11 @@ def render(source: str, *, width: int, base: Path, colour: ColourSystem | None =
         markup=False,
         emoji=False,
     )
-    context = Context(base=base, links=colour is not None)
-    console.print(_Safe(BlockRenderer(context).render(parse(source).children)))
+    # Not every terminal that asks for colour gets it: TERM=dumb has neither colours nor links.
+    context = Context(base=base, links=console.color_system is not None)
+    try:
+        console.print(_Safe(BlockRenderer(context).render(parse(source).children)))
+    except RecursionError:  # hundreds of nested marks: better to show the source than nothing
+        console.file = StringIO()
+        console.print(_Safe(Text(source)))
     return "".join(f"{line.rstrip()}\n" for line in console.file.getvalue().rstrip().split("\n"))

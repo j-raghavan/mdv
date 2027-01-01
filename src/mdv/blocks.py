@@ -208,6 +208,8 @@ class BlockRenderer:
 
 def _code(source: str, language: str) -> _Prefixed:
     # The ANSI theme uses the terminal's own palette, so code matches whatever theme is active.
+    if "\u200d" in source:
+        language = ""  # the highlighter splits joined emoji, and Rich then misjudges the width and cuts the line
     syntax = Syntax("", language or "text", theme="ansi_dark", background_color="default")
     text = syntax.highlight(source.rstrip("\n").expandtabs(4))
     text.rstrip()

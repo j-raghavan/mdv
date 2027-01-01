@@ -18,7 +18,13 @@ import pytest
         ("a<br>b", "a\nb"),
         ("a <!-- secret --> b", "a  b"),
         ("&copy; &lt;b&gt; \\*", "© <b> *"),
-        ("stray </b> tag", "stray  tag"),
+        ("stray </b> and <kbd> tags", "stray </b> and <kbd> tags"),
+        ("cp <source> <target> <img> <A>", "cp <source> <target> <img> <A>"),
+        ("Vec<Time>, Map<A, B>, List<Span></Span>", "Vec<Time>, Map<A, B>, List<Span></Span>"),
+        ("<EM>x</EM><BR>y", "x\ny"),
+        ("*<sub>2</sub>* <b>*x*</b>", "₂ x"),
+        ("a==b or b==c", "a==b or b==c"),
+        ("PATH=$HOME/bin:$PATH", "PATH=$HOME/bin:$PATH"),
     ],
 )
 def test_plain_text(plain, source, expected):
@@ -34,6 +40,9 @@ def test_plain_text(plain, source, expected):
         ("www.e.org", "www.e.org"),
         ("me@e.org", "me@e.org"),
         ("[up](#top)", "up"),
+        ("[Change log](log)", "Change log (log)"),
+        ("[https://evil.com.bank.org](https://evil.com)", "https://evil.com.bank.org (https://evil.com)"),
+        ('see <a href="https://u.co/p">unclosed', "see unclosed (https://u.co/p)"),
         ("[none]()", "none"),
         ("![logo](a.png)", "[image: logo] (a.png)"),
         ("![](dir/a.png)", "[image: a.png] (dir/a.png)"),
@@ -67,6 +76,14 @@ def test_terminal_links_are_clickable(coloured, source, address):
 @pytest.mark.parametrize("source", ["[a](#top)", '<a href="javascript:alert(1)">a</a>', '<a href="file:///etc/passwd">a</a>'])
 def test_unsafe_and_internal_links_are_not_clickable(coloured, source):
     assert "\x1b]8" not in coloured(source)
+
+
+def test_address_that_cannot_be_clicked_is_written_out(coloured):
+    assert "ssh://-oProxyCommand=x" in coloured("[a](ssh://-oProxyCommand=x)")
+
+
+def test_link_target_cannot_hold_control_characters(coloured):
+    assert ";https://e.org/0;x\x1b\\" in coloured("<a href='https://e.org/&#157;0;x'>a</a>")
 
 
 @pytest.mark.parametrize(

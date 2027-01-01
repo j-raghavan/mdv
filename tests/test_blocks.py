@@ -1,3 +1,4 @@
+import re
 from textwrap import dedent
 
 import pytest
@@ -15,10 +16,24 @@ def test_headings(plain):
 @pytest.mark.parametrize(
     "heading", ["Registers", "What an instruction looks like", "From text to program"]
 )
-def test_headings_keep_every_letter_and_never_use_scaled_text(coloured, heading):
-    output = coloured(f"### {heading}")
-    assert heading in output
-    assert "\x1b]66" not in output
+def test_headings_keep_every_letter(coloured, heading):
+    assert heading in coloured(f"### {heading}")
+
+
+def test_heading_styles(coloured):
+    assert coloured("## A", width=20) == "\x1b[1;36mA\x1b[0m\n\x1b[1;36m" + "─" * 20 + "\x1b[0m"
+    assert coloured("### A") == "\x1b[1;2;34m### \x1b[0m\x1b[1;34mA\x1b[0m"
+
+
+@pytest.mark.parametrize(
+    ("kind", "colour"), [("NOTE", 34), ("TIP", 32), ("IMPORTANT", 35), ("WARNING", 33), ("CAUTION", 31)]
+)
+def test_alert_colours(coloured, kind, colour):
+    assert coloured(f"> [!{kind}]\n> x").startswith(f"\x1b[{colour}m▌ \x1b[0m\x1b[1;{colour}m{kind.capitalize()}")
+
+
+def test_table_header_is_bold(coloured):
+    assert "\x1b[1ma" in coloured("| a |\n|---|\n| b |")
 
 
 def test_tight_and_loose_lists(plain):
@@ -72,6 +87,11 @@ def test_table_wraps_without_losing_text(plain):
     assert max(map(len, output.split("\n"))) <= 40
 
 
+def test_table_with_a_long_address_is_still_a_table(plain):
+    output = plain(f"| a | b | c |\n|---|---|---|\n| x | {'u' * 60} | y |", width=40)
+    assert output.startswith("╭") and output.count("u") == 60
+
+
 def test_table_too_wide_for_the_terminal_becomes_a_list(plain):
     header = "| one | two | three | four |\n|---|---|---|---|\n"
     assert plain(header + "| a | b | c | d |\n| e | f | g | h |", width=20) == (
@@ -89,7 +109,12 @@ def test_code_keeps_its_layout(plain):
 
 
 def test_code_is_highlighted(coloured):
-    assert "\x1b[" in coloured("```python\ndef f(): pass\n```")
+    assert re.search(r"\x1b\[[\d;]*[39][1-6][\d;]*mdef\x1b", coloured("```python\ndef f(): pass\n```"))
+    assert re.search(r"\x1b\[[\d;]*mdef f", coloured("```\ndef f(): pass\n```"))
+
+
+def test_joined_emoji_in_code_are_all_shown(plain):
+    assert plain("```py\n" + "👨\u200d👩\u200d👧" * 7 + "\n```", width=40).count("👧") == 7
 
 
 def test_long_code_line_wraps_without_losing_text(plain):
@@ -139,6 +164,11 @@ def test_rule(plain):
         ("<pre>a\n  b</pre>", "a\n  b"),
         ("<div>a<hr>b</div>", "a\n───\nb"),
         ("<h1>a &amp; b</h1>", "a & b"),
+        ("<table><tr><th>a<th>b<tr><td>1<td>2</table>", "a  b\n1  2"),
+        ("<div>List<String> x</div>", "List<String> x"),
+        ("<div>a<script>x()</script>b<SCRIPT>y</SCRIPT> <!-- c --> d", "ab d"),
+        ("<div>a <!-- never ends", "a <!-- never ends"),
+        ("<div><b>x<sup>2</sup></b> y", "x² y"),
     ],
 )
 def test_html_blocks(plain, source, expected):
@@ -147,3 +177,7 @@ def test_html_blocks(plain, source, expected):
 
 def test_deep_nesting_keeps_its_text(plain):
     assert "bottom" in plain("> " * 40 + "bottom", width=30)
+
+
+def test_unclosed_cells_do_not_inherit_the_header_style(coloured):
+    assert coloured("<table><tr><th>a<tr><td>b</table>") == "\x1b[1ma\x1b[0m\nb"

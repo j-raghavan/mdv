@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.2] - 2027-01-01
+
 ### Fixed
 
 - Tables in a narrow terminal no longer split a word when there is room to keep it whole.

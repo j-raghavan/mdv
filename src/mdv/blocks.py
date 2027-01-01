@@ -120,7 +120,13 @@ class BlockRenderer:
         return Group(*(blocks if tight else _spaced(blocks)))
 
     def _block(self, node: SyntaxTreeNode) -> RenderableType | None:
-        return getattr(self, f"_{node.type}")(node)
+        return getattr(self, f"_{node.type}", self._unknown)(node)
+
+    def _unknown(self, node: SyntaxTreeNode) -> RenderableType:
+        """A kind of block that a newer parser may add: its text matters more than its looks."""
+        if node.children and node.children[0].type == "inline":
+            return self._inline(node)
+        return self.render(node.children) if node.children else Text(node.content)
 
     def _inline(self, node: SyntaxTreeNode, style: Style | None = None) -> Text:
         """The text of a block that holds one inline node, such as a paragraph or a table cell."""

@@ -3,6 +3,8 @@ from textwrap import dedent
 
 import pytest
 
+from mdv.blocks import BlockRenderer
+
 
 def test_headings(plain):
     assert plain("# One\n## *Two*\n### Three\n###### Six", width=20).split("\n\n") == [
@@ -207,3 +209,10 @@ def test_deep_nesting_keeps_its_text(plain):
 
 def test_unclosed_cells_do_not_inherit_the_header_style(coloured):
     assert coloured("<table><tr><th>a<tr><td>b</table>") == "\x1b[1ma\x1b[0m\nb"
+
+
+def test_block_of_an_unknown_kind_still_shows_its_text(plain, monkeypatch):
+    monkeypatch.delattr(BlockRenderer, "_blockquote")
+    monkeypatch.delattr(BlockRenderer, "_heading")
+    monkeypatch.delattr(BlockRenderer, "_code_block")
+    assert plain("> quote\n\n# A **title**\n\n    code") == "quote\n\nA title\n\ncode"

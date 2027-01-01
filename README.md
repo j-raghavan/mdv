@@ -1,3 +1,65 @@
 # mdv
 
-Read Markdown in the terminal.
+Read Markdown in the terminal. mdv lays a file out with colours, tables and highlighted code, and opens a pager only
+when the result does not fit on the screen.
+
+I wrote it because my usual viewer lost letters from headings in the foot terminal. mdv's rule is that no text goes
+missing: what it cannot draw, it shows as it was written.
+
+## Install
+
+You need Python 3.12 or later and [uv](https://docs.astral.sh/uv/).
+
+```sh
+uv tool install git+https://github.com/j-raghavan/mdv
+```
+
+The `mdv` package on PyPI is a different project.
+
+## Use
+
+```sh
+mdv README.md            # opens a pager only if the file is taller than the screen
+mdv README.md | cat      # plain text when piped
+curl -s "$URL" | mdv     # reads a pipe
+```
+
+| Option | What it does |
+| --- | --- |
+| `-w`, `--width N` | Use N columns. The default is the terminal's width, up to 100. |
+| `-P`, `--no-pager` | Never open a pager. |
+| `--color WHEN` | `auto`, `always` or `never`. `NO_COLOR` is respected too. |
+
+The pager is `$MDV_PAGER`, then `$PAGER`, then `less`. In `less`, use space and `b` to move by a page, `/` to search
+and `q` to leave.
+
+## What it shows
+
+- **GitHub's Markdown:** tables, task lists, strikethrough, autolinks, footnotes, alerts such as `> [!NOTE]`, emoji
+  such as `:rocket:`, front matter, and the HTML that GitHub allows, such as `<kbd>`, `<sub>` and `<details>`.
+- **Common extras:** `==highlights==` and definition lists.
+- **Maths:** `$...$`, `$$...$$` and `math` blocks as Unicode, so `\frac{a+b}{2}` becomes `(a+b)/2`. A command mdv does
+  not know stays as TeX.
+
+Links are clickable in terminals that support it. When the output is piped, their addresses are written out instead.
+
+## Limits
+
+- Mermaid diagrams are shown as source, and images as a labelled link.
+- The layout is fixed when the pager opens, so it does not follow a resized window.
+- A table too wide for the terminal is shown as a list of its rows.
+
+## Development
+
+```sh
+uv sync
+uv run ruff check .
+uv run pytest -q         # fails below 97% coverage
+```
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/). CI checks that, and runs the tests on
+Python 3.12 to 3.14.
+
+## Licence
+
+[Apache 2.0](LICENSE)

@@ -1,0 +1,9 @@
+# Changelog
+
+## [Unreleased]
+
+### Added
+
+- The `mdv` command: GitHub's Markdown, highlights, definition lists and maths in the terminal, with a pager that opens
+  only when the text does not fit on the screen.
+- Mermaid diagrams, drawn with text characters.
